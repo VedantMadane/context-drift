@@ -74,6 +74,63 @@ describe("checkDependencies", () => {
 		).toBe(true);
 	});
 
+	it("does not flag comparison mentions as missing dependencies", () => {
+		const repoRoot = join(FIXTURES, "node-project-comparison");
+		const claims = parseContextFile(
+			join(repoRoot, "CLAUDE.md"),
+			"CLAUDE.md",
+		);
+		const manifests = new Map<string, unknown>();
+		const pkg = parsePackageJson(repoRoot);
+		if (pkg) manifests.set("package-json", pkg);
+
+		const ctx: CheckerContext = {
+			repoRoot,
+			claims,
+			manifests,
+			staleness: new Map(),
+			config: defaultConfig,
+		};
+
+		const results = checkDependencies(ctx);
+
+		// "mirrors Express conventions" should NOT flag express as missing
+		expect(
+			results.some(
+				(r) =>
+					r.code === "MISSING_DEPENDENCY" &&
+					r.claimed?.toLowerCase().includes("express"),
+			),
+		).toBe(false);
+
+		// "Similar to Next.js" should NOT flag next as missing
+		expect(
+			results.some(
+				(r) =>
+					r.code === "MISSING_DEPENDENCY" &&
+					r.claimed?.toLowerCase().includes("next"),
+			),
+		).toBe(false);
+
+		// "Inspired by Django" should NOT flag django as missing
+		expect(
+			results.some(
+				(r) =>
+					r.code === "MISSING_DEPENDENCY" &&
+					r.claimed?.toLowerCase().includes("django"),
+			),
+		).toBe(false);
+
+		// "Unlike Vue" should NOT flag vue as missing
+		expect(
+			results.some(
+				(r) =>
+					r.code === "MISSING_DEPENDENCY" &&
+					r.claimed?.toLowerCase().includes("vue"),
+			),
+		).toBe(false);
+	});
+
 	it("does not flag matching dependencies", () => {
 		const repoRoot = join(FIXTURES, "node-project");
 		const claims = parseContextFile(join(repoRoot, "CLAUDE.md"), "CLAUDE.md");

@@ -357,6 +357,10 @@ function extractDepsFromText(
 	for (const match of text.matchAll(nameRegex)) {
 		const name = match[1].toLowerCase();
 		const packageName = KNOWN_PACKAGES[name] || name;
+
+		// Skip comparison/analogy mentions that are not real dependency assertions
+		if (isComparisonMention(text, match.index ?? 0)) continue;
+
 		// Only add if not already captured with a version
 		if (
 			!claims.some(
@@ -373,6 +377,20 @@ function extractDepsFromText(
 			});
 		}
 	}
+}
+
+const COMPARISON_PREFIXES =
+	/\b(?:like|similar\s+to|mirrors?|inspired\s+by|reminiscent\s+of|unlike|compared\s+to|instead\s+of|alternative\s+to|equivalent\s+of|analogous\s+to|not\s+using|replaces?|moved\s+(?:away\s+)?from)\s+$/i;
+
+const COMPARISON_SUFFIXES =
+	/^\s*(?:-?(?:like|style|inspired|esque)\b|(?:'s\s+)?(?:conventions?|patterns?|style|approach|paradigm|way|philosophy|architecture))/i;
+
+function isComparisonMention(text: string, matchIndex: number): boolean {
+	const windowSize = 60;
+	const prefix = text.slice(Math.max(0, matchIndex - windowSize), matchIndex);
+	const suffix = text.slice(matchIndex);
+
+	return COMPARISON_PREFIXES.test(prefix) || COMPARISON_SUFFIXES.test(suffix.replace(/^\S+/, ""));
 }
 
 function deduplicateClaims(claims: Claim[]): Claim[] {
